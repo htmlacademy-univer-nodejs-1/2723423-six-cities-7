@@ -52,4 +52,17 @@ export class ConfigService {
   public getSalt(): string {
     return this.config.get('salt');
   }
+
+  public getDatabaseUri(): string {
+    if (process.env.MONGODB_URI) {
+      return process.env.MONGODB_URI;
+    }
+    const {MONGO_INITDB_ROOT_USERNAME: username, MONGO_INITDB_ROOT_PASSWORD: password} = process.env;
+    if (!username || !password) {
+      throw new Error('Укажите MONGODB_URI или учётные данные MongoDB из .env.example');
+    }
+    const dbHost = this.config.get('dbHost');
+    const host = dbHost.includes(':') ? `[${dbHost}]` : dbHost;
+    return `mongodb://${encodeURIComponent(username)}:${encodeURIComponent(password)}@${host}:27017/six-cities?authSource=admin`;
+  }
 }

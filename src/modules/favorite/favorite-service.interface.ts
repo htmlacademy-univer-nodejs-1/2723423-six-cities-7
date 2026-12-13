@@ -4,6 +4,7 @@ import {FavoriteDocument} from './favorite.model.js';
 import {OfferDocument} from '../offer/offer.model.js';
 
 export interface FavoriteServiceInterface {
+  findOfferIds(userId: Types.ObjectId): Promise<Types.ObjectId[]>;
   findForUser(userId: Types.ObjectId): Promise<HydratedDocument<OfferDocument>[]>;
   has(userId: Types.ObjectId, offerId: Types.ObjectId): Promise<boolean>;
   add(dto: CreateFavoriteDto): Promise<HydratedDocument<FavoriteDocument> | null>;
