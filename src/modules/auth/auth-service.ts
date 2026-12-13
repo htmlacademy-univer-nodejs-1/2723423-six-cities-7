@@ -1,43 +1,49 @@
-import {randomBytes, randomUUID} from 'node:crypto';
+import {randomBytes} from 'node:crypto';
 import {injectable} from 'inversify';
-import jwt from 'jsonwebtoken';
 import {Types} from 'mongoose';
 
-const SESSION_LIFETIME = 3600;
+const SESSION_LIFETIME_MS = 60 * 60 * 1000;
+
+type StoredSession = {
+  userId: Types.ObjectId;
+  expiresAt: number;
+};
+
+export type Session = {
+  token: string;
+  userId: Types.ObjectId;
+};
 
 @injectable()
 export class AuthService {
-  private readonly signingKey = randomBytes(32);
-  private readonly sessions = new Map<string, number>();
+  private readonly sessions = new Map<string, StoredSession>();
 
   public start(userId: Types.ObjectId): string {
-    const now = Math.floor(Date.now() / 1000);
-    for (const [id, expiresAt] of this.sessions) {
-      if (expiresAt <= now) {
-        this.sessions.delete(id);
+    const now = Date.now();
+    for (const [token, session] of this.sessions) {
+      if (session.expiresAt <= now) {
+        this.sessions.delete(token);
       }
     }
-    const id = randomUUID();
-    const token = jwt.sign({}, this.signingKey, {subject: userId.toHexString(), jwtid: id, expiresIn: SESSION_LIFETIME});
-    this.sessions.set(id, now + SESSION_LIFETIME);
+
+    const token = randomBytes(32).toString('base64url');
+    this.sessions.set(token, {userId, expiresAt: now + SESSION_LIFETIME_MS});
     return token;
   }
 
-  public read(token: string): {id: string; userId: Types.ObjectId} | undefined {
-    try {
-      const payload = jwt.verify(token, this.signingKey, {algorithms: ['HS256']});
-      if (typeof payload !== 'string' && payload.jti && payload.sub && this.sessions.has(payload.jti)) {
-        return {id: payload.jti, userId: new Types.ObjectId(payload.sub)};
-      }
-    } catch (error) {
-      if (!(error instanceof jwt.JsonWebTokenError)) {
-        throw error;
-      }
+  public read(token: string): Session | undefined {
+    const session = this.sessions.get(token);
+    if (!session) {
+      return undefined;
     }
-    return undefined;
+    if (session.expiresAt <= Date.now()) {
+      this.end(token);
+      return undefined;
+    }
+    return {token, userId: session.userId};
   }
 
-  public end(id: string): void {
-    this.sessions.delete(id);
+  public end(token: string): void {
+    this.sessions.delete(token);
   }
 }

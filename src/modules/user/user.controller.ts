@@ -3,9 +3,8 @@ import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {ConfigService} from '../../config/config-service.js';
 import {Controller, RouteRequest} from '../../http/controller.js';
+import {getSession, RequireSessionMiddleware, requireSession} from '../../http/middleware/session.middleware.js';
 import {HttpError} from '../../http/http-error.js';
-import {DocumentExistsMiddleware} from '../../http/middleware/document-exists.middleware.js';
-import {ObjectIdMiddleware} from '../../http/middleware/object-id.middleware.js';
 import {UploadAvatarMiddleware} from '../../http/middleware/upload-avatar.middleware.js';
 import {ValidateBodyMiddleware} from '../../http/middleware/validate-body.middleware.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
@@ -21,21 +20,21 @@ export class UserController extends Controller {
     @inject(ConfigService) config: ConfigService,
   ) {
     super();
+    const privateRoute = new RequireSessionMiddleware();
     this.avatarUpload = new UploadAvatarMiddleware(config.getAvatarDirectory());
     this.addRoute({method: 'post', path: '/users', middleware: [new ValidateBodyMiddleware(CreateUserDto)], handler: this.create});
     this.addRoute({
       method: 'post',
-      path: '/users/:userId/avatar',
-      middleware: [
-        new ObjectIdMiddleware('userId'),
-        this.avatarUpload,
-        new DocumentExistsMiddleware(users, 'userId', 'Пользователь не найден'),
-      ],
+      path: '/users/me/avatar',
+      middleware: [privateRoute, this.avatarUpload],
       handler: this.uploadAvatar,
     });
   }
 
   private async create(request: RouteRequest<CreateUserDto>, response: Response): Promise<void> {
+    if (getSession(response)) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'Регистрация доступна только анонимным клиентам');
+    }
     if (request.body.email.toLowerCase() === GUEST_EMAIL) {
       throw new HttpError(StatusCodes.CONFLICT, 'Этот email зарезервирован');
     }
@@ -48,7 +47,7 @@ export class UserController extends Controller {
     }
 
     const fileName = await this.avatarUpload.save(request.file);
-    const user = await this.users.updateAvatar(request.params.userId, `/uploads/${fileName}`).catch(async (error: unknown) => {
+    const user = await this.users.updateAvatar(requireSession(response).userId.toHexString(), `/uploads/${fileName}`).catch(async (error: unknown) => {
       await this.avatarUpload.remove(fileName);
       throw error;
     });

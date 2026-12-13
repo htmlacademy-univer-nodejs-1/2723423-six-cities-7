@@ -8,7 +8,7 @@ import {ExceptionFilter} from '../http/exception-filter.js';
 import {HttpError} from '../http/http-error.js';
 import {LoggerService} from '../logger/logger-service.js';
 import {AuthController} from '../modules/auth/auth.controller.js';
-import {AuthService} from '../modules/auth/auth-service.js';
+import {SessionMiddleware} from '../http/middleware/session.middleware.js';
 import {CommentController} from '../modules/comment/comment.controller.js';
 import {FavoriteController} from '../modules/favorite/favorite.controller.js';
 import {OfferController} from '../modules/offer/offer.controller.js';
@@ -23,7 +23,7 @@ export class Application {
     @inject(ConfigService) private readonly config: ConfigService,
     @inject(DatabaseService) private readonly database: DatabaseService,
     @inject(ExceptionFilter) private readonly exceptionFilter: ExceptionFilter,
-    @inject(AuthService) private readonly auth: AuthService,
+    @inject(SessionMiddleware) private readonly sessionMiddleware: SessionMiddleware,
     @inject(AuthController) private readonly authController: AuthController,
     @inject(UserController) private readonly userController: UserController,
     @inject(OfferController) private readonly offerController: OfferController,
@@ -67,19 +67,6 @@ export class Application {
       response.sendFile(fileURLToPath(new URL('../../markup/img/avatar.svg', import.meta.url)));
     });
     this.app.use(express.json());
-    this.app.use('/api', (request, response, next) => {
-      const header = request.get('Authorization');
-      if (header !== undefined) {
-        const token = /^Bearer (\S+)$/i.exec(header)?.[1];
-        const session = token && this.auth.read(token);
-        if (!session) {
-          next(new HttpError(StatusCodes.UNAUTHORIZED, 'Недействительный токен'));
-          return;
-        }
-        response.locals.userId = session.userId;
-        response.locals.sessionId = session.id;
-      }
-      next();
-    });
+    this.app.use('/api', this.sessionMiddleware.execute.bind(this.sessionMiddleware));
   }
 }

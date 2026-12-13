@@ -3,6 +3,7 @@ import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {Types} from 'mongoose';
 import {Controller, RouteRequest} from '../../http/controller.js';
+import {RequireSessionMiddleware, requireSession} from '../../http/middleware/session.middleware.js';
 import {HttpError} from '../../http/http-error.js';
 import {DocumentExistsMiddleware} from '../../http/middleware/document-exists.middleware.js';
 import {ObjectIdMiddleware} from '../../http/middleware/object-id.middleware.js';
@@ -22,11 +23,12 @@ export class CommentController extends Controller {
     @inject(UserService) private readonly users: UserService,
   ) {
     super();
+    const privateRoute = new RequireSessionMiddleware();
     const path = '/offers/:offerId/comments';
     const offerId = new ObjectIdMiddleware('offerId');
     const existingOffer = new DocumentExistsMiddleware(offers, 'offerId', 'Предложение не найдено');
     this.addRoute({method: 'get', path, middleware: [offerId, existingOffer], handler: this.index});
-    this.addRoute({method: 'post', path, middleware: [offerId, new ValidateBodyMiddleware(CreateCommentDto), existingOffer], handler: this.create});
+    this.addRoute({method: 'post', path, middleware: [privateRoute, offerId, new ValidateBodyMiddleware(CreateCommentDto), existingOffer], handler: this.create});
   }
 
   private async index(request: RouteRequest, response: Response): Promise<void> {
@@ -45,9 +47,9 @@ export class CommentController extends Controller {
 
   private async create(request: RouteRequest<CreateCommentDto>, response: Response): Promise<void> {
     const offerId = new Types.ObjectId(request.params.offerId);
-    const userId = response.locals.userId as Types.ObjectId | undefined;
-    const author = userId ? await this.findAuthor(userId.toHexString()) : UserResponse.from(await this.users.getGuest());
-    const comment = await this.comments.create(offerId, new Types.ObjectId(author.id), request.body);
+    const userId = requireSession(response).userId;
+    const author = await this.findAuthor(userId.toHexString());
+    const comment = await this.comments.create(offerId, userId, request.body);
     if (!comment) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
     }

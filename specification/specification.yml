@@ -22,28 +22,32 @@ paths:
       tags: [Offers]
       operationId: listOffers
       summary: Получить список предложений
-      description: Предложения отсортированы по дате публикации по убыванию. По умолчанию возвращается не больше 60 предложений.
+      description: Предложения отсортированы по дате публикации по убыванию. По умолчанию возвращается не больше 60 предложений. Для анонимного клиента isFavorite всегда false.
       parameters:
         - $ref: '#/components/parameters/Limit'
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/OfferList'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Offers]
       operationId: createOffer
       summary: Создать предложение
-      description: Автор определяется по токену или берётся из общего гостевого профиля. Рейтинг, количество комментариев и состояние избранного рассчитываются сервером.
-      security:
-        - {}
-        - bearerAuth: []
+      description: Автор определяется по токену. Рейтинг, количество комментариев и состояние избранного рассчитываются сервером.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/OfferCreate'
+      security:
+        - bearerAuth: []
       responses:
         '201':
           $ref: '#/components/responses/OfferDetails'
@@ -59,6 +63,10 @@ paths:
       tags: [Offers]
       operationId: getOffer
       summary: Получить предложение
+      description: Для анонимного клиента isFavorite всегда false.
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/OfferDetails'
@@ -66,19 +74,20 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     patch:
       tags: [Offers]
       operationId: updateOffer
-      summary: Изменить предложение
-      security:
-        - {}
-        - bearerAuth: []
+      summary: Изменить своё предложение
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/OfferUpdate'
+      security:
+        - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/OfferDetails'
@@ -88,13 +97,14 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     delete:
       tags: [Offers]
       operationId: deleteOffer
-      summary: Удалить предложение
+      summary: Удалить своё предложение
       description: Вместе с предложением удаляются его комментарии.
       security:
-        - {}
         - bearerAuth: []
       responses:
         '204':
@@ -105,6 +115,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /offers/{offerId}/comments:
     parameters:
@@ -114,6 +126,9 @@ paths:
       operationId: listComments
       summary: Получить комментарии к предложению
       description: Возвращается не больше 50 последних комментариев, новые — первыми.
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/CommentList'
@@ -121,20 +136,21 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Comments]
       operationId: createComment
       summary: Добавить комментарий
-      description: Дата публикации определяется сервером. Без токена автором становится общий гостевой профиль.
-      security:
-        - {}
-        - bearerAuth: []
+      description: Дата публикации определяется сервером, автор — по токену.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CommentCreate'
+      security:
+        - bearerAuth: []
       responses:
         '201':
           $ref: '#/components/responses/CommentDetails'
@@ -150,23 +166,26 @@ paths:
       tags: [Offers]
       operationId: listPremiumOffers
       summary: Получить премиальные предложения города
-      description: Не больше трёх предложений, отсортированных по дате публикации по убыванию.
+      description: Не больше трёх предложений, отсортированных по дате публикации по убыванию. Для анонимного клиента isFavorite всегда false.
       parameters:
         - $ref: '#/components/parameters/City'
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/OfferList'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /favorites:
     get:
       tags: [Favorites]
       operationId: listFavorites
       summary: Получить все избранные предложения
-      description: Без токена используется общее гостевое избранное.
       security:
-        - {}
         - bearerAuth: []
       responses:
         '200':
@@ -182,7 +201,6 @@ paths:
       operationId: addFavorite
       summary: Добавить предложение в избранное
       security:
-        - {}
         - bearerAuth: []
       responses:
         '200':
@@ -198,7 +216,6 @@ paths:
       operationId: removeFavorite
       summary: Удалить предложение из избранного
       security:
-        - {}
         - bearerAuth: []
       responses:
         '204':
@@ -215,7 +232,7 @@ paths:
       tags: [Users]
       operationId: registerUser
       summary: Зарегистрировать пользователя
-      description: Email должен быть уникальным; пароль не возвращается и хранится в виде хеша.
+      description: Регистрация доступна анонимным клиентам. Email должен быть уникальным; пароль не возвращается и хранится в виде хеша.
       requestBody:
         required: true
         content:
@@ -229,18 +246,16 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
-  /users/{userId}/avatar:
+  /users/me/avatar:
     post:
       tags: [Users]
       operationId: uploadAvatar
       summary: Загрузить аватар пользователя
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/ObjectId'
       requestBody:
         required: true
         content:
@@ -256,6 +271,8 @@ paths:
             encoding:
               avatar:
                 contentType: image/jpeg, image/png
+      security:
+        - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/UserDetails'
@@ -269,6 +286,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /auth/login:
     post:
@@ -298,9 +317,8 @@ paths:
       tags: [Auth]
       operationId: logout
       summary: Завершить сеанс
-      description: Текущая сессия завершается. Запрос без токена также возвращает 204.
+      description: Текущая сессия завершается, и её токен отзывается.
       security:
-        - {}
         - bearerAuth: []
       responses:
         '204':
@@ -313,9 +331,7 @@ paths:
       tags: [Auth]
       operationId: checkAuth
       summary: Проверить состояние пользователя
-      description: Без токена возвращаются данные общего гостевого профиля.
       security:
-        - {}
         - bearerAuth: []
       responses:
         '200':
@@ -328,8 +344,7 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
-      description: Токен, полученный при входе.
+      description: Токен серверной сессии, полученный при входе.
   parameters:
     OfferId:
       name: offerId
@@ -403,6 +418,12 @@ components:
             $ref: '#/components/schemas/ApiError'
     Unauthorized:
       description: Пользователь не авторизован или токен недействителен.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Forbidden:
+      description: Действие запрещено для текущего пользователя.
       content:
         application/json:
           schema:
