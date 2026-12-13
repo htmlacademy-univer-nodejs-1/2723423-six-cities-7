@@ -8,6 +8,7 @@ import {HttpError} from '../http/http-error.js';
 import {LoggerService} from '../logger/logger-service.js';
 import {AuthController} from '../modules/auth/auth.controller.js';
 import {AuthService} from '../modules/auth/auth-service.js';
+import {CommentController} from '../modules/comment/comment.controller.js';
 import {FavoriteController} from '../modules/favorite/favorite.controller.js';
 import {OfferController} from '../modules/offer/offer.controller.js';
 import {UserController} from '../modules/user/user.controller.js';
@@ -25,12 +26,13 @@ export class Application {
     @inject(AuthController) private readonly authController: AuthController,
     @inject(UserController) private readonly userController: UserController,
     @inject(OfferController) private readonly offerController: OfferController,
+    @inject(CommentController) private readonly commentController: CommentController,
     @inject(FavoriteController) private readonly favoriteController: FavoriteController,
   ) {}
 
   public async init(): Promise<void> {
     this.registerMiddleware();
-    this.app.use('/api', this.authController.router, this.userController.router, this.offerController.router, this.favoriteController.router);
+    this.app.use('/api', this.authController.router, this.userController.router, this.offerController.router, this.commentController.router, this.favoriteController.router);
     this.app.use((_request, _response, next) => {
       next(new HttpError(StatusCodes.NOT_FOUND, 'Маршрут не найден'));
     });

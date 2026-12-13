@@ -8,8 +8,10 @@ import {CreateUserDto} from './dto/create-user.dto.js';
 import {LoginUserDto} from './dto/login-user.dto.js';
 import {UserDocument} from './user.model.js';
 import {UserServiceInterface} from './user-service.interface.js';
+import {UserType} from '../../types/user.js';
 
 const deriveKey = promisify(scrypt);
+export const GUEST_EMAIL = 'guest@six-cities.invalid';
 
 @injectable()
 export class UserService implements UserServiceInterface {
@@ -24,6 +26,14 @@ export class UserService implements UserServiceInterface {
 
   public async findByEmail(email: string): Promise<HydratedDocument<UserDocument> | null> {
     return this.userModel.findOne({email}).exec();
+  }
+
+  public async getGuest(): Promise<HydratedDocument<UserDocument>> {
+    return this.userModel.findOneAndUpdate(
+      {email: GUEST_EMAIL},
+      {$setOnInsert: {name: 'Гость', type: UserType.Regular, passwordHash: 'disabled'}},
+      {upsert: true, new: true, setDefaultsOnInsert: true},
+    ).orFail().exec();
   }
 
   public async create(user: CreateUserDto): Promise<HydratedDocument<UserDocument>> {

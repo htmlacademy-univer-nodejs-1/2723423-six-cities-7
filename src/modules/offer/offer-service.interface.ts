@@ -9,6 +9,6 @@ export interface OfferServiceInterface {
   findMany(limit?: number): Promise<HydratedDocument<OfferDocument>[]>;
   findPremium(city: CityName): Promise<HydratedDocument<OfferDocument>[]>;
   create(offer: CreateOfferDto, authorId: Types.ObjectId): Promise<HydratedDocument<OfferDocument>>;
-  updateById(id: string, authorId: Types.ObjectId, dto: UpdateOfferDto): Promise<HydratedDocument<OfferDocument> | null>;
-  deleteById(id: string, authorId: Types.ObjectId): Promise<HydratedDocument<OfferDocument> | null>;
+  updateById(id: string, authorId: Types.ObjectId | undefined, dto: UpdateOfferDto): Promise<HydratedDocument<OfferDocument> | null>;
+  deleteById(id: string, authorId?: Types.ObjectId): Promise<HydratedDocument<OfferDocument> | null>;
 }

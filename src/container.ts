@@ -6,6 +6,7 @@ import {CommentModelToken, FavoriteModelToken, OfferModelToken, UserModelToken} 
 import {DatabaseService} from './database/database-service.js';
 import {LoggerService} from './logger/logger-service.js';
 import {CommentDocument, CommentModel} from './modules/comment/comment.model.js';
+import {CommentController} from './modules/comment/comment.controller.js';
 import {CommentService} from './modules/comment/comment-service.js';
 import {FavoriteDocument, FavoriteModel} from './modules/favorite/favorite.model.js';
 import {FavoriteService} from './modules/favorite/favorite-service.js';
@@ -33,6 +34,7 @@ container.bind<Model<FavoriteDocument>>(FavoriteModelToken).toConstantValue(Favo
 container.bind(UserService).toSelf();
 container.bind(OfferService).toSelf();
 container.bind(CommentService).toSelf();
+container.bind(CommentController).toSelf();
 container.bind(FavoriteService).toSelf();
 
 container.bind(ExceptionFilter).toSelf();
