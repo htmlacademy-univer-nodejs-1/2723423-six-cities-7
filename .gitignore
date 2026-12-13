@@ -12,3 +12,4 @@ coverage
 *.tsv
 !mocks/offers.tsv
 .env
+/uploads/

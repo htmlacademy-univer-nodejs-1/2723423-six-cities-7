@@ -1,4 +1,5 @@
 import {config as loadEnv} from 'dotenv';
+import {resolve} from 'node:path';
 import convict, {Config} from 'convict';
 import formats from 'convict-format-with-validator';
 import {injectable} from 'inversify';
@@ -7,6 +8,7 @@ type AppConfig = {
   port: number;
   dbHost: string;
   salt: string;
+  uploadDirectory: string;
 };
 
 convict.addFormat(formats.ipaddress);
@@ -41,6 +43,16 @@ export class ConfigService {
         env: 'SALT',
         sensitive: true,
       },
+      uploadDirectory: {
+        doc: 'Директория для пользовательских файлов',
+        format: (value: string) => {
+          if (typeof value !== 'string' || value.trim().length === 0) {
+            throw new Error('UPLOAD_DIRECTORY должна быть непустой строкой');
+          }
+        },
+        default: 'uploads',
+        env: 'UPLOAD_DIRECTORY',
+      },
     });
     this.config.validate({allowed: 'strict'});
   }
@@ -51,6 +63,10 @@ export class ConfigService {
 
   public getSalt(): string {
     return this.config.get('salt');
+  }
+
+  public getAvatarDirectory(): string {
+    return resolve(this.config.get('uploadDirectory'), 'avatars');
   }
 
   public getDatabaseUri(): string {

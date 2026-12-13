@@ -230,6 +230,46 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /users/{userId}/avatar:
+    post:
+      tags: [Users]
+      operationId: uploadAvatar
+      summary: Загрузить аватар пользователя
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObjectId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение JPG или PNG размером не более 5 МБ.
+            encoding:
+              avatar:
+                contentType: image/jpeg, image/png
+      responses:
+        '200':
+          $ref: '#/components/responses/UserDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: Файл превышает лимит размера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /auth/login:
     post:
       tags: [Auth]
@@ -416,7 +456,7 @@ components:
           example: 4.895168
     UserPublic:
       type: object
-      required: [id, name, email, type]
+      required: [id, name, email, avatar, type]
       properties:
         id:
           $ref: '#/components/schemas/ObjectId'
@@ -429,7 +469,7 @@ components:
           format: email
         avatar:
           type: string
-          format: uri
+          format: uri-reference
           description: Изображение пользователя или аватар по умолчанию.
         type:
           type: string

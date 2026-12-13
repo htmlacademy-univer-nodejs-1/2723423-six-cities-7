@@ -7,10 +7,14 @@ export class UserResponse {
   @Expose() public id!: string;
   @Expose() public name!: string;
   @Expose() public email!: string;
-  @Expose() public avatar?: string;
+  @Expose() public avatar!: string;
   @Expose() public type!: UserType;
 
   public static from(user: HydratedDocument<UserDocument>): UserResponse {
-    return plainToInstance(UserResponse, {...user.toObject(), id: user.id}, {excludeExtraneousValues: true});
+    return plainToInstance(UserResponse, {
+      ...user.toObject(),
+      id: user.id,
+      avatar: user.avatar || '/assets/default-avatar.svg',
+    }, {excludeExtraneousValues: true});
   }
 }
