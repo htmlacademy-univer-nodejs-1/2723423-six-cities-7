@@ -14,8 +14,12 @@ export class FavoriteService implements FavoriteServiceInterface {
   ) {}
 
   public async findForUser(userId: Types.ObjectId): Promise<HydratedDocument<OfferDocument>[]> {
-    const favorites = await this.favoriteModel.find({user: userId}).select('offer').exec();
-    return this.offerModel.find({_id: {$in: favorites.map((item) => item.offer)}}).sort({publishedAt: -1}).exec();
+    const ids = await this.findOfferIds(userId);
+    return this.offerModel.find({_id: {$in: ids}}).sort({publishedAt: -1}).exec();
+  }
+
+  public async findOfferIds(userId: Types.ObjectId): Promise<Types.ObjectId[]> {
+    return this.favoriteModel.distinct('offer', {user: userId}).exec();
   }
 
   public async has(userId: Types.ObjectId, offerId: Types.ObjectId): Promise<boolean> {

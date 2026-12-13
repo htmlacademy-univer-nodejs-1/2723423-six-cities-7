@@ -14,6 +14,13 @@ import {OfferService} from './modules/offer/offer-service.js';
 import {UserDocument, UserModel} from './modules/user/user.model.js';
 import {UserService} from './modules/user/user-service.js';
 
+import {ExceptionFilter} from './http/exception-filter.js';
+import {AuthController} from './modules/auth/auth.controller.js';
+import {AuthService} from './modules/auth/auth-service.js';
+import {FavoriteController} from './modules/favorite/favorite.controller.js';
+import {OfferController} from './modules/offer/offer.controller.js';
+import {UserController} from './modules/user/user.controller.js';
+
 const container = new Container();
 container.bind(LoggerService).toSelf().inSingletonScope();
 container.bind(ConfigService).toSelf().inSingletonScope();
@@ -27,5 +34,12 @@ container.bind(UserService).toSelf();
 container.bind(OfferService).toSelf();
 container.bind(CommentService).toSelf();
 container.bind(FavoriteService).toSelf();
+
+container.bind(ExceptionFilter).toSelf();
+container.bind(AuthService).toSelf().inSingletonScope();
+container.bind(AuthController).toSelf();
+container.bind(FavoriteController).toSelf();
+container.bind(OfferController).toSelf();
+container.bind(UserController).toSelf();
 
 export {container};
