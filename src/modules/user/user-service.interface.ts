@@ -7,6 +7,7 @@ export interface UserServiceInterface {
   findById(id: string): Promise<HydratedDocument<UserDocument> | null>;
   findByEmail(email: string): Promise<HydratedDocument<UserDocument> | null>;
   create(user: CreateUserDto): Promise<HydratedDocument<UserDocument>>;
+  updateAvatar(id: string, avatar: string): Promise<HydratedDocument<UserDocument> | null>;
   verifyPassword(user: HydratedDocument<UserDocument>, password: string): Promise<boolean>;
   authenticate(dto: LoginUserDto): Promise<HydratedDocument<UserDocument> | null>;
 }

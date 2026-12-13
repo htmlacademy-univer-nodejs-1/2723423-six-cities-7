@@ -1,0 +1,13 @@
+@baseUrl = http://localhost:3000
+@userId = REPLACE_WITH_USER_ID
+
+### Загрузить аватар пользователя
+POST {{baseUrl}}/api/users/{{userId}}/avatar
+Content-Type: multipart/form-data; boundary=AvatarBoundary
+
+--AvatarBoundary
+Content-Disposition: form-data; name="avatar"; filename="avatar-max.jpg"
+Content-Type: image/jpeg
+
+< ./markup/img/avatar-max.jpg
+--AvatarBoundary--

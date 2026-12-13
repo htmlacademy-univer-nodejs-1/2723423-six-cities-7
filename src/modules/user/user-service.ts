@@ -28,6 +28,10 @@ export class UserService implements UserServiceInterface {
     return this.userModel.findOne({email}).exec();
   }
 
+  public async updateAvatar(id: string, avatar: string): Promise<HydratedDocument<UserDocument> | null> {
+    return this.userModel.findByIdAndUpdate(id, {$set: {avatar}}, {new: true}).exec();
+  }
+
   public async getGuest(): Promise<HydratedDocument<UserDocument>> {
     return this.userModel.findOneAndUpdate(
       {email: GUEST_EMAIL},

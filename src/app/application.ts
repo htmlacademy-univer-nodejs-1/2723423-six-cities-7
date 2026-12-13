@@ -1,4 +1,5 @@
 import express from 'express';
+import {fileURLToPath} from 'node:url';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {ConfigService} from '../config/config-service.js';
@@ -57,6 +58,14 @@ export class Application {
   }
 
   private registerMiddleware(): void {
+    this.app.use('/uploads', express.static(this.config.getAvatarDirectory(), {
+      index: false,
+      redirect: false,
+      setHeaders: (response) => response.setHeader('X-Content-Type-Options', 'nosniff'),
+    }));
+    this.app.get('/assets/default-avatar.svg', (_request, response) => {
+      response.sendFile(fileURLToPath(new URL('../../markup/img/avatar.svg', import.meta.url)));
+    });
     this.app.use(express.json());
     this.app.use('/api', (request, response, next) => {
       const header = request.get('Authorization');

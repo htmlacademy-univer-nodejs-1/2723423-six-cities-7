@@ -8,6 +8,7 @@ import {CITIES, CityName} from '../../types/location.js';
 import {FavoriteService} from '../favorite/favorite-service.js';
 import {UserResponse} from '../user/user.response.js';
 import {GUEST_EMAIL, UserService} from '../user/user-service.js';
+import {DocumentExistsMiddleware} from '../../http/middleware/document-exists.middleware.js';
 import {ObjectIdMiddleware} from '../../http/middleware/object-id.middleware.js';
 import {ValidateBodyMiddleware} from '../../http/middleware/validate-body.middleware.js';
 import {OfferBodyDto} from './dto/offer-body.dto.js';
@@ -18,6 +19,7 @@ import {OfferService} from './offer-service.js';
 
 @injectable()
 export class OfferController extends Controller {
+  private readonly existingOffer: DocumentExistsMiddleware<HydratedDocument<OfferDocument>>;
   constructor(
     @inject(OfferService) private readonly offers: OfferService,
     @inject(FavoriteService) private readonly favorites: FavoriteService,
@@ -25,12 +27,13 @@ export class OfferController extends Controller {
   ) {
     super();
     const offerId = new ObjectIdMiddleware('offerId');
+    this.existingOffer = new DocumentExistsMiddleware(this.offers, 'offerId', 'Предложение не найдено');
     this.addRoute({method: 'get', path: '/offers', handler: this.index});
     this.addRoute({method: 'get', path: '/cities/:city/premium', handler: this.indexPremium});
-    this.addRoute({method: 'get', path: '/offers/:offerId', middleware: [offerId], handler: this.show});
+    this.addRoute({method: 'get', path: '/offers/:offerId', middleware: [offerId, this.existingOffer], handler: this.show});
     this.addRoute({method: 'post', path: '/offers', middleware: [new ValidateBodyMiddleware(OfferBodyDto)], handler: this.create});
-    this.addRoute({method: 'patch', path: '/offers/:offerId', middleware: [offerId, new ValidateBodyMiddleware(OfferBodyDto, true)], handler: this.update});
-    this.addRoute({method: 'delete', path: '/offers/:offerId', middleware: [offerId], handler: this.delete});
+    this.addRoute({method: 'patch', path: '/offers/:offerId', middleware: [offerId, new ValidateBodyMiddleware(OfferBodyDto, true), this.existingOffer], handler: this.update});
+    this.addRoute({method: 'delete', path: '/offers/:offerId', middleware: [offerId, this.existingOffer], handler: this.delete});
   }
 
   private async index(request: RouteRequest, response: Response): Promise<void> {
@@ -50,8 +53,8 @@ export class OfferController extends Controller {
     await this.sendList(response, await this.offers.findPremium(city));
   }
 
-  private async show(request: RouteRequest, response: Response): Promise<void> {
-    const offer = await this.findOffer(request.params.offerId);
+  private async show(_request: RouteRequest, response: Response): Promise<void> {
+    const offer = this.existingOffer.getDocument(response);
     this.ok(response, await this.details(response, offer));
   }
 
@@ -77,14 +80,6 @@ export class OfferController extends Controller {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
     }
     this.noContent(response);
-  }
-
-  private async findOffer(id: string): Promise<HydratedDocument<OfferDocument>> {
-    const offer = await this.offers.findById(id);
-    if (!offer) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
-    }
-    return offer;
   }
 
   private async sendList(response: Response, offers: HydratedDocument<OfferDocument>[]): Promise<void> {
