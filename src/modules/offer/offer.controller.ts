@@ -3,11 +3,12 @@ import {Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {HydratedDocument} from 'mongoose';
 import {Controller, RouteRequest} from '../../http/controller.js';
+import {getSession, RequireSessionMiddleware, requireSession} from '../../http/middleware/session.middleware.js';
 import {HttpError} from '../../http/http-error.js';
 import {CITIES, CityName} from '../../types/location.js';
 import {FavoriteService} from '../favorite/favorite-service.js';
 import {UserResponse} from '../user/user.response.js';
-import {GUEST_EMAIL, UserService} from '../user/user-service.js';
+import {UserService} from '../user/user-service.js';
 import {DocumentExistsMiddleware} from '../../http/middleware/document-exists.middleware.js';
 import {ObjectIdMiddleware} from '../../http/middleware/object-id.middleware.js';
 import {ValidateBodyMiddleware} from '../../http/middleware/validate-body.middleware.js';
@@ -26,14 +27,15 @@ export class OfferController extends Controller {
     @inject(UserService) private readonly users: UserService,
   ) {
     super();
+    const privateRoute = new RequireSessionMiddleware();
     const offerId = new ObjectIdMiddleware('offerId');
     this.existingOffer = new DocumentExistsMiddleware(this.offers, 'offerId', 'Предложение не найдено');
     this.addRoute({method: 'get', path: '/offers', handler: this.index});
     this.addRoute({method: 'get', path: '/cities/:city/premium', handler: this.indexPremium});
     this.addRoute({method: 'get', path: '/offers/:offerId', middleware: [offerId, this.existingOffer], handler: this.show});
-    this.addRoute({method: 'post', path: '/offers', middleware: [new ValidateBodyMiddleware(OfferBodyDto)], handler: this.create});
-    this.addRoute({method: 'patch', path: '/offers/:offerId', middleware: [offerId, new ValidateBodyMiddleware(OfferBodyDto, true), this.existingOffer], handler: this.update});
-    this.addRoute({method: 'delete', path: '/offers/:offerId', middleware: [offerId, this.existingOffer], handler: this.delete});
+    this.addRoute({method: 'post', path: '/offers', middleware: [privateRoute, new ValidateBodyMiddleware(OfferBodyDto)], handler: this.create});
+    this.addRoute({method: 'patch', path: '/offers/:offerId', middleware: [privateRoute, offerId, new ValidateBodyMiddleware(OfferBodyDto, true), this.existingOffer], handler: this.update});
+    this.addRoute({method: 'delete', path: '/offers/:offerId', middleware: [privateRoute, offerId, this.existingOffer], handler: this.delete});
   }
 
   private async index(request: RouteRequest, response: Response): Promise<void> {
@@ -59,16 +61,17 @@ export class OfferController extends Controller {
   }
 
   private async create(request: RouteRequest<OfferBodyDto>, response: Response): Promise<void> {
-    const userId = response.locals.userId ?? (await this.users.getGuest())._id;
+    const userId = requireSession(response).userId;
     const dto = {...request.body, publishedAt: new Date(request.body.publishedAt)};
     const offer = await this.offers.create(dto, userId);
     this.created(response, await this.details(response, offer));
   }
 
   private async update(request: RouteRequest<Partial<OfferBodyDto>>, response: Response): Promise<void> {
+    const userId = this.requireOwner(response);
     const {publishedAt, ...fields} = request.body;
     const dto: UpdateOfferDto = {...fields, publishedAt: publishedAt === undefined ? undefined : new Date(publishedAt)};
-    const offer = await this.offers.updateById(request.params.offerId, undefined, dto);
+    const offer = await this.offers.updateById(request.params.offerId, userId, dto);
     if (!offer) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
     }
@@ -76,21 +79,30 @@ export class OfferController extends Controller {
   }
 
   private async delete(request: RouteRequest, response: Response): Promise<void> {
-    if (!await this.offers.deleteById(request.params.offerId)) {
+    const userId = this.requireOwner(response);
+    if (!await this.offers.deleteById(request.params.offerId, userId)) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
     }
     this.noContent(response);
   }
 
+  private requireOwner(response: Response) {
+    const {userId} = requireSession(response);
+    if (!this.existingOffer.getDocument(response).author.equals(userId)) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'Можно изменять и удалять только свои предложения');
+    }
+    return userId;
+  }
+
   private async sendList(response: Response, offers: HydratedDocument<OfferDocument>[]): Promise<void> {
-    const userId = response.locals.userId ?? (await this.users.findByEmail(GUEST_EMAIL))?._id;
+    const userId = getSession(response)?.userId;
     const ids = userId ? await this.favorites.findOfferIds(userId) : [];
     const favoriteIds = new Set(ids.map((id) => id.toHexString()));
     this.ok(response, offers.map((offer) => OfferSummaryResponse.from(offer, favoriteIds.has(offer.id))));
   }
 
   private async details(response: Response, offer: HydratedDocument<OfferDocument>): Promise<OfferDetailsResponse> {
-    const userId = response.locals.userId ?? (await this.users.findByEmail(GUEST_EMAIL))?._id;
+    const userId = getSession(response)?.userId;
     const [author, isFavorite] = await Promise.all([
       this.users.findById(offer.author.toHexString()),
       userId ? this.favorites.has(userId, offer._id) : false,

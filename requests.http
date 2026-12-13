@@ -1,8 +1,21 @@
 @baseUrl = http://localhost:3000
-@userId = REPLACE_WITH_USER_ID
+@email = REPLACE_WITH_EMAIL
+@password = REPLACE_WITH_PASSWORD
 
-### Загрузить аватар пользователя
-POST {{baseUrl}}/api/users/{{userId}}/avatar
+### Войти
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+> {% client.global.set("sessionToken", response.body.token); %}
+
+### Загрузить аватар текущего пользователя
+POST {{baseUrl}}/api/users/me/avatar
+Authorization: Bearer {{sessionToken}}
 Content-Type: multipart/form-data; boundary=AvatarBoundary
 
 --AvatarBoundary
@@ -11,3 +24,7 @@ Content-Type: image/jpeg
 
 < ./markup/img/avatar-max.jpg
 --AvatarBoundary--
+
+### Выйти
+DELETE {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{sessionToken}}

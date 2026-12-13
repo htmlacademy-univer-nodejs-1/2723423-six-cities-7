@@ -15,6 +15,7 @@ import {OfferService} from './modules/offer/offer-service.js';
 import {UserDocument, UserModel} from './modules/user/user.model.js';
 import {UserService} from './modules/user/user-service.js';
 
+import {SessionMiddleware} from './http/middleware/session.middleware.js';
 import {ExceptionFilter} from './http/exception-filter.js';
 import {AuthController} from './modules/auth/auth.controller.js';
 import {AuthService} from './modules/auth/auth-service.js';
@@ -39,6 +40,7 @@ container.bind(FavoriteService).toSelf();
 
 container.bind(ExceptionFilter).toSelf();
 container.bind(AuthService).toSelf().inSingletonScope();
+container.bind(SessionMiddleware).toSelf();
 container.bind(AuthController).toSelf();
 container.bind(FavoriteController).toSelf();
 container.bind(OfferController).toSelf();
