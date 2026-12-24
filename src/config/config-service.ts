@@ -50,7 +50,7 @@ export class ConfigService {
             throw new Error('UPLOAD_DIRECTORY должна быть непустой строкой');
           }
         },
-        default: 'uploads',
+        default: null,
         env: 'UPLOAD_DIRECTORY',
       },
     });
@@ -70,7 +70,10 @@ export class ConfigService {
   }
 
   public getDatabaseUri(): string {
-    if (process.env.MONGODB_URI) {
+    if (process.env.MONGODB_URI !== undefined) {
+      if (!process.env.MONGODB_URI.trim()) {
+        throw new Error('MONGODB_URI должна быть непустой строкой');
+      }
       return process.env.MONGODB_URI;
     }
     const {MONGO_INITDB_ROOT_USERNAME: username, MONGO_INITDB_ROOT_PASSWORD: password} = process.env;

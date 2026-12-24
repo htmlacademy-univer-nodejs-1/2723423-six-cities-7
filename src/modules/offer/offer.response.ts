@@ -19,7 +19,7 @@ export class OfferSummaryResponse {
   @Expose() public commentCount!: number;
 
   public static from(offer: HydratedDocument<OfferDocument>, isFavorite: boolean): OfferSummaryResponse {
-    return plainToInstance(OfferSummaryResponse, {...offer.toObject(), id: offer.id, isFavorite}, {excludeExtraneousValues: true});
+    return plainToInstance(OfferSummaryResponse, {...offer.toObject(), id: offer.id, rating: offer.rating || 1, isFavorite}, {excludeExtraneousValues: true});
   }
 }
 
@@ -33,6 +33,6 @@ export class OfferDetailsResponse extends OfferSummaryResponse {
   @Expose() public location!: Location;
 
   public static fromDetails(offer: HydratedDocument<OfferDocument>, isFavorite: boolean, author: UserResponse): OfferDetailsResponse {
-    return plainToInstance(OfferDetailsResponse, {...offer.toObject(), id: offer.id, isFavorite, author}, {excludeExtraneousValues: true});
+    return plainToInstance(OfferDetailsResponse, {...offer.toObject(), id: offer.id, rating: offer.rating || 1, isFavorite, author}, {excludeExtraneousValues: true});
   }
 }

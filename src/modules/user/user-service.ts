@@ -24,7 +24,7 @@ export class UserService implements UserServiceInterface {
   }
 
   public async findByEmail(email: string): Promise<HydratedDocument<UserDocument> | null> {
-    return this.userModel.findOne({email}).exec();
+    return this.userModel.findOne({email: email.toLowerCase()}).exec();
   }
 
   public async updateAvatar(id: string, avatar: string): Promise<HydratedDocument<UserDocument> | null> {
@@ -36,7 +36,7 @@ export class UserService implements UserServiceInterface {
     const hash = await deriveKey(user.password, `${this.config.getSalt()}:${salt}`, 64) as Buffer;
     return this.userModel.create({
       name: user.name,
-      email: user.email,
+      email: user.email.toLowerCase(),
       avatar: user.avatar,
       type: user.type,
       passwordHash: `${salt}:${hash.toString('hex')}`,

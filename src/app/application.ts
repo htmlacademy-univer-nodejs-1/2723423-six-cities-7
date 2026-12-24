@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express from 'express';
 import {fileURLToPath} from 'node:url';
 import {StatusCodes} from 'http-status-codes';
@@ -58,6 +59,7 @@ export class Application {
   }
 
   private registerMiddleware(): void {
+    this.app.use(cors());
     this.app.use('/uploads', express.static(this.config.getAvatarDirectory(), {
       index: false,
       redirect: false,

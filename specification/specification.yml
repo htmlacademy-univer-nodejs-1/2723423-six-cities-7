@@ -367,6 +367,7 @@ components:
       schema:
         type: integer
         minimum: 1
+        maximum: 2147483647
         default: 60
   responses:
     OfferList:
@@ -632,10 +633,10 @@ components:
           type: boolean
         rating:
           type: number
-          minimum: 0
+          minimum: 1
           maximum: 5
           multipleOf: 0.1
-          description: Средняя оценка комментариев, 0 до первой оценки.
+          description: Средняя оценка комментариев. До первой оценки используется минимум шкалы (1).
         commentCount:
           type: integer
           minimum: 0

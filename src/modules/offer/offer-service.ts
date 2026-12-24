@@ -22,11 +22,11 @@ export class OfferService implements OfferServiceInterface {
   }
 
   public async findMany(limit = 60): Promise<HydratedDocument<OfferDocument>[]> {
-    return this.offerModel.find().sort({publishedAt: -1}).limit(limit).exec();
+    return this.offerModel.find().sort({publishedAt: -1, _id: -1}).limit(limit).exec();
   }
 
   public async findPremium(city: CityName): Promise<HydratedDocument<OfferDocument>[]> {
-    return this.offerModel.find({city, isPremium: true}).sort({publishedAt: -1}).limit(3).exec();
+    return this.offerModel.find({city, isPremium: true}).sort({publishedAt: -1, _id: -1}).limit(3).exec();
   }
 
   public async create(dto: CreateOfferDto, authorId: Types.ObjectId): Promise<HydratedDocument<OfferDocument>> {
@@ -39,7 +39,7 @@ export class OfferService implements OfferServiceInterface {
       images: dto.images,
       isPremium: dto.isPremium,
       isFavorite: false,
-      rating: 0,
+      rating: 1,
       ratingSum: 0,
       housingType: dto.housingType,
       bedrooms: dto.bedrooms,
@@ -52,19 +52,17 @@ export class OfferService implements OfferServiceInterface {
     });
   }
 
-  public async updateById(id: string, authorId: Types.ObjectId | undefined, dto: UpdateOfferDto): Promise<HydratedDocument<OfferDocument> | null> {
+  public async updateById(id: string, authorId: Types.ObjectId, dto: UpdateOfferDto): Promise<HydratedDocument<OfferDocument> | null> {
     const fields: (keyof CreateOfferDto)[] = [
       'title', 'description', 'publishedAt', 'city', 'previewImage', 'images',
       'isPremium', 'housingType', 'bedrooms', 'maxAdults', 'price', 'amenities', 'location',
     ];
     const changes = Object.fromEntries(fields.filter((field) => dto[field] !== undefined).map((field) => [field, dto[field]]));
-    const filter = authorId ? {_id: id, author: authorId} : {_id: id};
-    return this.offerModel.findOneAndUpdate(filter, changes, {new: true}).exec();
+    return this.offerModel.findOneAndUpdate({_id: id, author: authorId}, changes, {new: true}).exec();
   }
 
-  public async deleteById(id: string, authorId?: Types.ObjectId): Promise<HydratedDocument<OfferDocument> | null> {
-    const filter = authorId ? {_id: id, author: authorId} : {_id: id};
-    const offer = await this.offerModel.findOneAndDelete(filter).exec();
+  public async deleteById(id: string, authorId: Types.ObjectId): Promise<HydratedDocument<OfferDocument> | null> {
+    const offer = await this.offerModel.findOneAndDelete({_id: id, author: authorId}).exec();
     if (offer) {
       await Promise.all([
         this.commentModel.deleteMany({offer: offer._id}).exec(),
