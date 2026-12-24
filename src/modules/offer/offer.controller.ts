@@ -18,6 +18,8 @@ import {OfferDocument} from './offer.model.js';
 import {OfferDetailsResponse, OfferSummaryResponse} from './offer.response.js';
 import {OfferService} from './offer-service.js';
 
+const MAX_OFFER_LIMIT = 2147483647;
+
 @injectable()
 export class OfferController extends Controller {
   private readonly existingOffer: DocumentExistsMiddleware<HydratedDocument<OfferDocument>>;
@@ -41,7 +43,7 @@ export class OfferController extends Controller {
   private async index(request: RouteRequest, response: Response): Promise<void> {
     const value = request.query.limit;
     const limit = value === undefined ? undefined : Number(value);
-    if (limit !== undefined && (typeof value !== 'string' || !/^\d+$/.test(value) || !Number.isSafeInteger(limit) || limit < 1)) {
+    if (limit !== undefined && (typeof value !== 'string' || !/^\d+$/.test(value) || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_OFFER_LIMIT)) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Некорректный лимит предложений');
     }
     await this.sendList(response, await this.offers.findMany(limit));

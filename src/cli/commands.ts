@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {once} from 'node:events';
 import {extname} from 'node:path';
 import chalk from 'chalk';
+import {ConfigService} from '../config/config-service.js';
 import {container} from '../container.js';
 import {DatabaseService} from '../database/database-service.js';
 import {OfferService} from '../modules/offer/offer-service.js';
@@ -12,12 +13,12 @@ import {readOffers} from './tsv-reader.js';
 function help(): void {
   console.log(chalk.cyan(`Программа для подготовки данных для REST API сервера.
 
-Пример: npm run cli -- --import mocks/offers.tsv <mongodb-uri>
+Пример: npm run cli -- --import mocks/offers.tsv
 
 Команды:
   --help                         Выводит справку (команда по умолчанию)
   --version                      Выводит версию приложения
-  --import <filepath> <mongodb-uri>  Сохраняет предложения из TSV в MongoDB
+  --import <filepath> [mongodb-uri]  Сохраняет предложения из TSV в MongoDB
   --generate <n> <filepath> <url>  Генерирует TSV из данных JSON-сервиса`));
 }
 
@@ -76,10 +77,10 @@ export async function runCli(args: string[]): Promise<void> {
       }
       break;
     case '--import':
-      if (parameters.length !== 2 || parameters[0].startsWith('--')) {
-        throw new Error('Использование: --import <filepath> <mongodb-uri>');
+      if (parameters.length < 1 || parameters.length > 2 || parameters[0].startsWith('--')) {
+        throw new Error('Использование: --import <filepath> [mongodb-uri]');
       }
-      await importOffers(parameters[0], parameters[1]);
+      await importOffers(parameters[0], parameters[1] ?? container.get(ConfigService).getDatabaseUri());
       break;
     case '--generate':
       if (parameters.length !== 3) {

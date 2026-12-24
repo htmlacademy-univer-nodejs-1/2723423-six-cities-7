@@ -34,7 +34,7 @@ const offerSchema = new Schema<OfferDocument>({
   images: {type: [String], required: true},
   isPremium: {type: Boolean, required: true},
   isFavorite: {type: Boolean, default: false},
-  rating: {type: Number, default: 0},
+  rating: {type: Number, default: 1},
   ratingSum: {type: Number, default: 0},
   housingType: {type: String, required: true},
   bedrooms: {type: Number, required: true},
